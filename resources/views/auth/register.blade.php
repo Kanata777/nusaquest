@@ -25,6 +25,7 @@
 
             <!-- DARK MODE -->
             <button
+                type="button"
                 @click="toggleDark"
                 class="p-2 rounded-xl bg-slate-200 dark:bg-slate-700
                        hover:scale-110 transition">
@@ -38,14 +39,19 @@
         </p>
 
         <!-- FORM -->
-        <form class="space-y-5">
+        <form method="POST" action="{{ route('register.store') }}" class="space-y-5">
+            @csrf
 
             <!-- NAMA -->
             <div>
                 <label class="text-sm font-semibold">Nama Lengkap</label>
-                <input type="text"
+                <input
+                    type="text"
+                    name="name"
                     x-model="name"
+                    value="{{ old('name') }}"
                     placeholder="Nama kamu"
+                    required
                     class="mt-2 w-full px-4 py-3 rounded-xl
                            bg-slate-100 dark:bg-slate-700
                            focus:outline-none focus:ring-2 focus:ring-emerald-500">
@@ -54,16 +60,25 @@
             <!-- EMAIL -->
             <div>
                 <label class="text-sm font-semibold">Email</label>
-                <input type="email"
+                <input
+                    type="email"
+                    name="email"
                     x-model="email"
+                    value="{{ old('email') }}"
                     placeholder="email@contoh.com"
+                    required
                     class="mt-2 w-full px-4 py-3 rounded-xl
                            bg-slate-100 dark:bg-slate-700
                            focus:outline-none focus:ring-2 focus:ring-emerald-500">
+
                 <p x-show="email && !validEmail"
                     class="text-xs text-red-400 mt-1">
                     Email tidak valid
                 </p>
+
+                @error('email')
+                <p class="text-xs text-red-400 mt-1">{{ $message }}</p>
+                @enderror
             </div>
 
             <!-- PASSWORD -->
@@ -73,13 +88,16 @@
                 <div class="relative mt-2">
                     <input
                         :type="showPassword ? 'text' : 'password'"
+                        name="password"
                         x-model="password"
                         placeholder="Minimal 8 karakter"
+                        required
                         class="w-full px-4 py-3 rounded-xl
                                bg-slate-100 dark:bg-slate-700
                                focus:outline-none focus:ring-2 focus:ring-emerald-500">
 
-                    <button type="button"
+                    <button
+                        type="button"
                         @click="showPassword = !showPassword"
                         class="absolute right-4 top-3 text-lg">
                         <span x-show="!showPassword">👁️</span>
@@ -91,14 +109,21 @@
                     :class="password.length >= 8 ? 'text-emerald-400' : 'text-red-400'">
                     Minimal 8 karakter
                 </p>
+
+                @error('password')
+                <p class="text-xs text-red-400 mt-1">{{ $message }}</p>
+                @enderror
             </div>
 
             <!-- CONFIRM PASSWORD -->
             <div>
                 <label class="text-sm font-semibold">Konfirmasi Password</label>
-                <input type="password"
+                <input
+                    type="password"
+                    name="password_confirmation"
                     x-model="confirmPassword"
                     placeholder="Ulangi password"
+                    required
                     class="mt-2 w-full px-4 py-3 rounded-xl
                            bg-slate-100 dark:bg-slate-700
                            focus:outline-none focus:ring-2 focus:ring-emerald-500">

@@ -58,7 +58,7 @@
                     <div class="card-inner">
                         <span class="text-6xl mb-4">🧭</span>
                         <h2 class="text-2xl font-bold mb-2">
-                            Aku ingin tahu sedikit
+                            Aku ingin membuat quiz
                         </h2>
                         <p class="opacity-90">
                             Jelajahi wawasan Nusantara dengan santai

@@ -31,12 +31,6 @@
                     <span x-show="!darkMode">🌞</span>
 
                 </button>
-
-
-                <a href="{{ route('login') }}"
-                    class="px-5 py-2 rounded-full bg-emerald-600 text-white font-bold transition hover:scale-105">
-                    Masuk
-                </a>
             </div>
         </div>
     </header>
@@ -60,10 +54,10 @@
                 Belajar sambil bermain mengenal Nusantara
             </p>
 
-            <a href="{{ route('menu') }}"
+            <a href="{{ route('login') }}"
                 class="inline-block px-12 py-4 rounded-full bg-emerald-600 text-white text-lg font-bold
                        transition transform hover:scale-110 active:scale-95 shadow-lg">
-                Ayo Mulai 🚀
+                Ayo Login Dulu 🚀
             </a>
 
         </div>

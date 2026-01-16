@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <title>NusaQuest | Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     @vite(['resources/css/app.css','resources/js/app.js'])
 </head>
 
@@ -14,145 +15,161 @@
 
     <!-- SIDEBAR -->
     <aside
-        class="w-64 bg-slate-100 dark:bg-slate-950
+        class="w-64 md:flex hidden
+               bg-slate-100 dark:bg-slate-950
                border-r border-slate-200 dark:border-slate-800
-               flex flex-col p-6">
+               flex-col p-6">
 
-        <!-- LOGO + DARK MODE -->
         <div class="flex items-center justify-between mb-10">
-            <h1 class="text-2xl font-extrabold text-emerald-500">
-                NusaQuest
-            </h1>
+            <h1 class="text-2xl font-extrabold text-emerald-500">NusaQuest</h1>
 
-            <button
-                @click="toggleDark"
-                class="p-2 rounded-xl
-                       bg-slate-200 dark:bg-slate-800
-                       hover:scale-110 transition">
-
+            <button @click="toggleDark"
+                class="p-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:scale-110 transition">
                 <span x-show="!darkMode">🌞</span>
                 <span x-show="darkMode">🌙</span>
             </button>
         </div>
 
-        <!-- MENU -->
-        <nav class="space-y-4 font-semibold">
-            <a class="flex items-center gap-3 px-4 py-3 rounded-xl
-                      bg-emerald-100 dark:bg-slate-800
-                      text-emerald-600 dark:text-emerald-400">
-                🏠 Learn
-            </a>
+        <nav class="space-y-3 font-semibold">
 
-            <a class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800">
-                🏆 Leaderboard
-            </a>
+            <template x-for="item in menus" :key="item.page">
+                <button
+                    @click="setPage(item.page)"
+                    :class="activePage === item.page
+                        ? 'bg-emerald-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400'
+                        : 'hover:bg-slate-200 dark:hover:bg-slate-800'"
+                    class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition">
+                    <span x-text="item.icon"></span>
+                    <span x-text="item.label"></span>
+                </button>
+            </template>
 
-            <a class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800">
-                🎯 Quests
-            </a>
-
-            <a class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800">
-                🛒 Shop
-            </a>
-
-            <a class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800">
-                👤 Profile
-            </a>
+            <!-- LOGOUT -->
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit"
+                    class="w-full flex items-center gap-3 px-4 py-3 rounded-xl
+                           hover:bg-red-100 dark:hover:bg-red-900
+                           text-red-600 dark:text-red-400 font-semibold">
+                    🚪 Logout
+                </button>
+            </form>
         </nav>
     </aside>
 
     <!-- MAIN -->
-    <main class="flex-1 flex">
+    <main class="flex-1 flex flex-col md:flex-row">
 
-        <!-- PATH -->
-        <section class="flex-1 flex flex-col items-center justify-center relative">
+        <!-- CONTENT -->
+        <section class="flex-1 p-6 md:p-10">
 
-            <!-- HEADER -->
-            <div class="absolute top-6">
-                <div
-                    class="bg-emerald-500 text-slate-900 px-10 py-4
-                           rounded-2xl font-extrabold text-lg shadow-xl">
-                    SECTION 1, UNIT 1 <br>
-                    <span class="text-sm font-semibold">Gunakan Frasa Dasar</span>
-                </div>
+            <!-- QUIZ -->
+            <div x-show="activePage === 'quiz'" x-transition.opacity.scale.duration.300>
+                @include('dashboard.quiz')
             </div>
 
-            <!-- PATH ITEM -->
-            <div class="flex flex-col items-center gap-6 mt-24">
-                <div class="w-20 h-20 bg-emerald-500 rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition">
-                    ⭐
-                </div>
-
-                <div class="w-16 h-16 bg-slate-400 dark:bg-slate-700 rounded-full opacity-60 flex items-center justify-center">
-                    ⭐
-                </div>
-
-                <div class="w-20 h-20 bg-slate-300 dark:bg-slate-700 rounded-2xl flex items-center justify-center">
-                    🎁
-                </div>
-
-                <div class="w-16 h-16 bg-slate-400 dark:bg-slate-700 rounded-full opacity-60 flex items-center justify-center">
-                    ⭐
-                </div>
-
-                <div class="w-16 h-16 bg-slate-300 dark:bg-slate-700 rounded-full opacity-40 flex items-center justify-center">
-                    🏁
-                </div>
+            <!-- LEARN -->
+            <div x-show="activePage === 'learn'" x-transition.opacity.scale.duration.300>
+                @include('dashboard.learn')
             </div>
+
+            <!-- PROFILE -->
+            <div x-show="activePage === 'profile'" x-transition.slide.left.duration.300>
+                @include('dashboard.profile')
+            </div>
+
+            <!-- LEADERBOARD -->
+            <div x-show="activePage === 'leaderboard'" x-transition.opacity.duration.300>
+                @include('dashboard.leaderboard')
+            </div>
+
+            <!-- CREATE -->
+            <div x-show="activePage === 'create'" x-transition.slide.right.duration.300>
+                @include('dashboard.create')
+            </div>
+
         </section>
 
-        <!-- RIGHT PANEL -->
-        <aside
-            class="w-80 p-6 space-y-6
-                   bg-slate-100 dark:bg-slate-900
-                   border-l border-slate-200 dark:border-slate-800">
-
-            <div class="flex justify-between text-sm font-bold">
-                <span>🔥 0</span>
-                <span>💎 500</span>
-                <span>❤️ 5</span>
-            </div>
-
-            <div class="bg-slate-200 dark:bg-slate-800 rounded-2xl p-5">
-                <h3 class="font-extrabold">Unlock Leaderboards</h3>
-                <p class="text-sm opacity-70">
-                    Selesaikan 10 pelajaran untuk mulai bersaing
-                </p>
-            </div>
-
-            <div class="bg-slate-200 dark:bg-slate-800 rounded-2xl p-5 space-y-4">
-                <div class="flex justify-between">
-                    <h3 class="font-extrabold">Daily Quest</h3>
-                    <span class="text-emerald-400 text-sm">VIEW ALL</span>
-                </div>
-
-                <div>
-                    <p class="text-sm">⚡ Dapatkan 10 XP</p>
-                    <div class="w-full h-3 bg-slate-300 dark:bg-slate-700 rounded-full mt-2">
-                        <div class="w-0 h-full bg-emerald-500 rounded-full"></div>
-                    </div>
-                </div>
-            </div>
-        </aside>
     </main>
 
     <!-- ALPINE SCRIPT -->
     <script>
         function dashboard() {
             return {
+                /* ================= STATE ================= */
+                activePage: 'quiz',
                 darkMode: false,
 
-                init() {
+                quiz: {
+                    categories: [],
+                    selectedCategory: null,
+                    selectedQuizId: null,
+                },
+
+                menus: [{
+                        page: 'profile',
+                        label: 'Profile',
+                        icon: '👤'
+                    },
+                    {
+                        page: 'quiz',
+                        label: 'Quiz',
+                        icon: '⚔️'
+                    },
+                    {
+                        page: 'learn',
+                        label: 'Learn',
+                        icon: '📚'
+                    },
+                    {
+                        page: 'leaderboard',
+                        label: 'Leaderboard',
+                        icon: '🏆'
+                    },
+                    {
+                        page: 'create',
+                        label: 'Buat Quiz',
+                        icon: '➕'
+                    },
+                ],
+
+                /* ================= INIT ================= */
+                async init() {
+                    // Dark mode
                     if (localStorage.getItem('darkMode') === 'true') {
                         this.darkMode = true;
                         document.documentElement.classList.add('dark');
                     }
+
+                    // Load quiz categories from database
+                    try {
+                        const res = await fetch('/api/quiz/categories');
+                        this.quiz.categories = await res.json();
+                    } catch (e) {
+                        console.error('Gagal load quiz categories', e);
+                    }
                 },
 
+                /* ================= QUIZ ================= */
+                selectCategory(cat) {
+                    this.quiz.selectedCategory = cat.slug;
+                    this.quiz.selectedQuizId = cat.id;
+                },
+
+                startQuiz() {
+                    if (!this.quiz.selectedQuizId) return;
+                    window.location.href = `/quiz/${this.quiz.selectedQuizId}`;
+                },
+
+                /* ================= UI ================= */
                 toggleDark() {
                     this.darkMode = !this.darkMode;
                     document.documentElement.classList.toggle('dark');
                     localStorage.setItem('darkMode', this.darkMode);
+                },
+
+                setPage(page) {
+                    this.activePage = page;
                 }
             }
         }

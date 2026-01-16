@@ -38,17 +38,26 @@
         </p>
 
         <!-- FORM -->
-        <form class="space-y-5">
+        <form method="POST" action="{{ route('login.authenticate') }}" class="space-y-5">
+            @csrf
 
             <!-- EMAIL -->
             <div>
                 <label class="text-sm font-semibold">Email</label>
-                <input type="email"
+                <input
+                    type="email"
+                    name="email"
                     x-model="email"
+                    value="{{ old('email') }}"
                     placeholder="email@contoh.com"
+                    required
                     class="mt-2 w-full px-4 py-3 rounded-xl
-                           bg-slate-100 dark:bg-slate-700
-                           focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                   bg-slate-100 dark:bg-slate-700
+                   focus:outline-none focus:ring-2 focus:ring-emerald-500">
+
+                @error('email')
+                <p class="text-xs text-red-400 mt-1">{{ $message }}</p>
+                @enderror
             </div>
 
             <!-- PASSWORD -->
@@ -58,11 +67,13 @@
                 <div class="relative mt-2">
                     <input
                         :type="showPassword ? 'text' : 'password'"
+                        name="password"
                         x-model="password"
                         placeholder="Password kamu"
+                        required
                         class="w-full px-4 py-3 rounded-xl
-                               bg-slate-100 dark:bg-slate-700
-                               focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                       bg-slate-100 dark:bg-slate-700   
+                       focus:outline-none focus:ring-2 focus:ring-emerald-500">
 
                     <button type="button"
                         @click="showPassword = !showPassword"
@@ -71,21 +82,16 @@
                         <span x-show="showPassword">🙈</span>
                     </button>
                 </div>
+
+                @error('password')
+                <p class="text-xs text-red-400 mt-1">{{ $message }}</p>
+                @enderror
             </div>
 
-            <!-- REMEMBER + FORGOT -->
-            <div class="flex justify-between items-center text-sm">
-                <label class="flex items-center gap-2">
-                    <input type="checkbox"
-                        x-model="remember"
-                        class="rounded text-emerald-500">
-                    Ingat saya
-                </label>
-
-                <a href="#"
-                    class="text-emerald-400 font-semibold hover:underline">
-                    Lupa password?
-                </a>
+            <!-- REMEMBER -->
+            <div class="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="remember" class="rounded text-emerald-500">
+                Ingat saya
             </div>
 
             <!-- SUBMIT -->
@@ -93,13 +99,15 @@
                 type="submit"
                 :disabled="!formValid"
                 class="w-full py-3 rounded-xl font-extrabold
-                       transition transform
-                       bg-emerald-500 text-slate-900
-                       hover:scale-105
-                       disabled:opacity-50 disabled:hover:scale-100">
+           transition transform
+           bg-emerald-500 text-slate-900
+           hover:scale-105
+           disabled:opacity-50 disabled:hover:scale-100">
                 Masuk 🔐
             </button>
+
         </form>
+
 
         <!-- FOOTER -->
         <p class="text-center text-sm opacity-70">
