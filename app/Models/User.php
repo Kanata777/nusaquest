@@ -6,6 +6,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use App\Models\LearnMaterial;
 
 class User extends Authenticatable
 {
@@ -21,6 +22,11 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'xp',     // <--- TAMBAHKAN INI
+        'streak',
+        'last_study_date',
+        'gems',   // <--- OPSIONAL
+        'hearts', // <--- OPSIONAL
     ];
 
     /**
@@ -44,5 +50,14 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    // Tambahkan di dalam class User extends Authenticatable { ... }
+
+   // Relasi Many-to-Many ke Materi yang sudah dibaca
+    public function readMaterials()
+    {
+        return $this->belongsToMany(Material::class, 'user_read_materials', 'user_id', 'material_id')
+                    ->withTimestamps();
     }
 }

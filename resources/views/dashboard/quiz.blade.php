@@ -1,349 +1,126 @@
-<div class="w-full min-h-[75vh] flex items-center justify-center px-4 py-8"
-    x-data="quizFlow()" x-init="init()">
+<div x-show="activePage === 'quiz'"
+    x-transition:enter="transition ease-out duration-300"
+    x-transition:enter-start="opacity-0 translate-y-5"
+    x-transition:enter-end="opacity-100 translate-y-0"
+    class="space-y-8 pb-10">
 
-    <div class="w-full max-w-6xl">
+    {{-- 1. HEADER SECTION --}}
+    <div class="relative rounded-3xl bg-gradient-to-r from-slate-900 to-slate-800 p-8 md:p-12 overflow-hidden shadow-2xl">
+        <div class="absolute top-0 right-0 -mr-20 -mt-20 w-64 h-64 bg-emerald-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob"></div>
+        <div class="absolute bottom-0 left-0 -ml-20 -mb-20 w-64 h-64 bg-cyan-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-2000"></div>
 
-        <!-- HEADER -->
-        <div class="text-center mb-16">
-            <div class="inline-block mb-4">
-                <span class="text-6xl">⚔️</span>
+        <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="text-center md:text-left space-y-2">
+                <h2 class="text-3xl md:text-4xl font-black text-white tracking-tight">
+                    Arena Pertempuran ⚔️
+                </h2>
+                <p class="text-slate-300 text-lg max-w-xl">
+                    Pilih tantanganmu, kalahkan monster penjaga, dan rebut <span class="text-emerald-400 font-bold">XP</span> sebanyak-banyaknya!
+                </p>
             </div>
-
-            <h2 class="text-5xl font-extrabold text-emerald-600 mb-4 tracking-tight">
-                <span x-show="step === 'start'">Siap Bertarung?</span>
-                <span x-show="step === 'category'">Pilih Kategori Quiz</span>
-                <span x-show="step === 'quiz'">Pilih Quiz</span>
-                <span x-show="step === 'playing'">Pertanyaan <span x-text="questionNumber"></span> dari <span x-text="maxQuestions"></span></span>
-                <span x-show="step === 'result'">Hasil Quiz</span>
-            </h2>
-
-            <p class="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-                <span x-show="step !== 'result'">Kumpulkan XP dan naik leaderboard global</span>
-                <span x-show="step === 'result'">Pertarungan Selesai!</span>
-            </p>
-        </div>
-
-        <!-- ================= START ================= -->
-        <div x-show="step === 'start'" class="flex justify-center">
-            <button
-                @click="loadCategories()"
-                class="px-16 py-6 rounded-full text-xl font-extrabold text-white
-                       bg-gradient-to-r from-emerald-500 to-emerald-600
-                       shadow-2xl shadow-emerald-500/50 animate-float-pulse
-                       transition transform hover:scale-105 active:scale-95">
-                Mulai Pertarungan 🚀
-            </button>
-        </div>
-
-        <!-- ================= CATEGORY ================= -->
-        <div x-show="step === 'category'"
-            x-transition.opacity.scale.duration.300
-            class="grid grid-cols-1 md:grid-cols-3 gap-6">
-
-            <template x-for="cat in categories" :key="cat.id">
-                <button
-                    @click="selectCategory(cat)"
-                    class="h-40 rounded-3xl shadow-lg bg-white dark:bg-slate-800
-                           flex flex-col items-center justify-center
-                           transition-all duration-300 hover:scale-105">
-
-                    <div class="text-5xl mb-3" x-text="cat.icon"></div>
-                    <span class="font-bold text-lg" x-text="cat.name"></span>
-                </button>
-            </template>
-        </div>
-
-        <!-- ================= QUIZ LIST ================= -->
-        <div x-show="step === 'quiz'"
-            x-transition.opacity.scale.duration.300
-            class="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-            <template x-for="quiz in quizzes" :key="quiz.id">
-                <button
-                    @click="startQuiz(quiz.id)"
-                    class="p-6 rounded-3xl bg-gradient-to-br from-emerald-500 to-emerald-600
-                           text-white shadow-xl hover:scale-105 transition">
-
-                    <h3 class="text-xl font-extrabold mb-2" x-text="quiz.title"></h3>
-                    <p class="text-sm opacity-90" x-text="quiz.description"></p>
-                </button>
-            </template>
-        </div>
-
-        <!-- ================= PLAYING QUIZ ================= -->
-        <div x-show="step === 'playing'"
-            x-transition.opacity.scale.duration.300
-            class="max-w-4xl mx-auto">
-
-            <!-- Loading -->
-            <div x-show="loading" class="text-center py-12">
-                <div class="inline-block animate-spin rounded-full h-12 w-12 border-4 border-emerald-500 border-t-transparent"></div>
-                <p class="mt-4 text-gray-600 dark:text-gray-300">Loading pertanyaan...</p>
-            </div>
-
-            <!-- Question Card -->
-            <div x-show="!loading && currentQuestion"
-                class="bg-white dark:bg-slate-800 rounded-3xl p-8 shadow-2xl">
-
-                <!-- Progress Bar -->
-                <div class="mb-6">
-                    <div class="flex justify-between text-sm text-gray-600 dark:text-gray-300 mb-2">
-                        <span>Progress</span>
-                        <span x-text="`${questionNumber}/${totalQuestions}`"></span>
-                    </div>
-                    <div class="w-full bg-gray-200 dark:bg-slate-700 rounded-full h-3">
-                        <div class="bg-gradient-to-r from-emerald-500 to-emerald-600 h-3 rounded-full transition-all duration-300"
-                            :style="`width: ${(questionNumber / totalQuestions) * 100}%`"></div>
-                    </div>
-                </div>
-
-                <!-- Score Display -->
-                <div class="flex justify-between mb-6 text-sm">
-                    <div class="bg-emerald-100 dark:bg-emerald-900 px-4 py-2 rounded-lg">
-                        <span class="text-emerald-700 dark:text-emerald-300 font-bold">Benar: <span x-text="correctAnswers"></span></span>
-                    </div>
-                    <div class="bg-red-100 dark:bg-red-900 px-4 py-2 rounded-lg">
-                        <span class="text-red-700 dark:text-red-300 font-bold">Salah: <span x-text="wrongAnswers"></span></span>
-                    </div>
-                </div>
-
-                <!-- Question Text -->
-                <div class="mb-8">
-                    <h3 class="text-2xl font-bold text-gray-800 dark:text-white"
-                        x-text="currentQuestion.question"></h3>
-                </div>
-
-                <!-- Answers -->
-                <div class="space-y-4">
-                    <template x-for="answer in currentQuestion.answers" :key="answer.id">
-                        <button
-                            @click="selectAnswer(answer)"
-                            :disabled="answered"
-                            :class="{
-                                'bg-emerald-500 text-white': answered && answer.correct,
-                                'bg-red-500 text-white': answered && selectedAnswerId === answer.id && !answer.correct,
-                                'bg-gray-100 dark:bg-slate-700 hover:bg-emerald-100 dark:hover:bg-slate-600': !answered,
-                                'opacity-50 cursor-not-allowed': answered && selectedAnswerId !== answer.id && !answer.correct
-                            }"
-                            class="w-full p-5 rounded-xl text-left font-medium transition-all duration-300 transform hover:scale-[1.02]">
-                            <span x-text="answer.text"></span>
-
-                            <!-- Icon benar/salah -->
-                            <span x-show="answered && answer.correct" class="float-right text-2xl">✓</span>
-                            <span x-show="answered && selectedAnswerId === answer.id && !answer.correct" class="float-right text-2xl">✗</span>
-                        </button>
-                    </template>
-                </div>
-
-                <!-- Next Button -->
-                <div x-show="answered" class="mt-8 text-center">
-                    <button
-                        @click="loadNextQuestion()"
-                        class="px-8 py-4 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-bold rounded-full shadow-lg hover:scale-105 transition">
-                        <span x-show="questionNumber < totalQuestions">Pertanyaan Selanjutnya →</span>
-                        <span x-show="questionNumber >= totalQuestions">Lihat Hasil 🎉</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Back Button -->
-            <div class="mt-6 text-center">
-                <button
-                    @click="backToQuizList()"
-                    class="text-gray-600 dark:text-gray-300 hover:text-emerald-600 transition">
-                    ← Kembali ke Daftar Quiz
-                </button>
-            </div>
-        </div>
-
-        <!-- ================= RESULT SCREEN ================= -->
-        <div x-show="step === 'result'"
-            x-transition.opacity.scale.duration.300
-            class="max-w-4xl mx-auto">
-
-            <div class="bg-white dark:bg-slate-800 rounded-3xl p-12 shadow-2xl text-center">
-
-                <!-- Trophy Icon -->
-                <div class="text-8xl mb-6">🏆</div>
-
-                <!-- Score -->
-                <h3 class="text-4xl font-extrabold text-emerald-600 mb-4">
-                    Skor Akhir: <span x-text="finalScore"></span>%
-                </h3>
-
-                <!-- Stats -->
-                <div class="grid grid-cols-3 gap-6 my-8">
-                    <div class="bg-emerald-100 dark:bg-emerald-900 p-6 rounded-2xl">
-                        <div class="text-3xl font-bold text-emerald-600 dark:text-emerald-300" x-text="correctAnswers"></div>
-                        <div class="text-sm text-gray-600 dark:text-gray-300 mt-2">Jawaban Benar</div>
-                    </div>
-                    <div class="bg-red-100 dark:bg-red-900 p-6 rounded-2xl">
-                        <div class="text-3xl font-bold text-red-600 dark:text-red-300" x-text="wrongAnswers"></div>
-                        <div class="text-sm text-gray-600 dark:text-gray-300 mt-2">Jawaban Salah</div>
-                    </div>
-                    <div class="bg-blue-100 dark:bg-blue-900 p-6 rounded-2xl">
-                        <div class="text-3xl font-bold text-blue-600 dark:text-blue-300" x-text="`+${xpEarned}`"></div>
-                        <div class="text-sm text-gray-600 dark:text-gray-300 mt-2">XP Didapat</div>
-                    </div>
-                </div>
-
-                <!-- Buttons -->
-                <div class="flex gap-4 justify-center mt-8">
-                    <button
-                        @click="restartQuiz()"
-                        class="px-8 py-4 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-bold rounded-full shadow-lg hover:scale-105 transition">
-                        Main Lagi 🔄
-                    </button>
-                    <button
-                        @click="backToQuizList()"
-                        class="px-8 py-4 bg-gray-200 dark:bg-slate-700 text-gray-700 dark:text-gray-200 font-bold rounded-full hover:scale-105 transition">
-                        Kembali ke Menu
-                    </button>
+            
+            <div class="flex gap-4">
+                <div class="bg-white/10 backdrop-blur-sm border border-white/10 rounded-2xl p-4 text-center min-w-[100px]">
+                    <div class="text-2xl font-black text-emerald-400">{{ \App\Models\Quiz::count() }}</div>
+                    <div class="text-xs text-slate-300 uppercase font-bold tracking-wider">Misi</div>
                 </div>
             </div>
         </div>
-
     </div>
+
+    {{-- 2. GRID KATEGORI --}}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        @foreach(\App\Models\Quiz::all() as $quiz)
+        <div class="group relative bg-white dark:bg-slate-900 rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 dark:hover:border-emerald-500/50 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 flex flex-col h-full">
+
+            {{-- Card Header: Image/Gradient --}}
+            <div class="h-48 relative overflow-hidden bg-slate-100 dark:bg-slate-800">
+                
+                {{-- XP Badge (Floating) --}}
+                <div class="absolute top-4 right-4 z-20">
+                    <div class="bg-slate-900/90 backdrop-blur text-emerald-400 text-xs font-bold px-3 py-1.5 rounded-full border border-emerald-500/30 shadow-lg flex items-center gap-1">
+                        <span>⚡</span>
+                        <span>{{ $quiz->xp_reward ?? 100 }} XP</span>
+                    </div>
+                </div>
+
+                {{-- Difficulty Badge --}}
+                <div class="absolute top-4 left-4 z-20">
+                    <div class="bg-white/90 dark:bg-slate-900/90 backdrop-blur text-slate-600 dark:text-slate-300 text-[10px] font-bold px-2 py-1 rounded-lg uppercase tracking-wider border border-slate-200 dark:border-slate-700">
+                        Level Normal
+                    </div>
+                </div>
+
+                {{-- Image / Dynamic Gradient --}}
+                <div class="absolute inset-0 bg-gradient-to-br from-indigo-500/10 to-emerald-500/10 group-hover:scale-110 transition-transform duration-700"></div>
+                
+                {{-- Icon Placeholder (Jika tidak ada gambar real) --}}
+                <div class="absolute inset-0 flex items-center justify-center text-6xl opacity-20 group-hover:scale-110 group-hover:opacity-30 transition-all duration-500">
+                    {{-- Icon berubah sesuai ID agar variatif --}}
+                    @if($quiz->id % 3 == 0) 📜 
+                    @elseif($quiz->id % 3 == 1) 📐 
+                    @else 🌍 @endif
+                </div>
+
+                {{-- Title Overlay (Gradient Bottom) --}}
+                <div class="absolute bottom-0 left-0 w-full h-24 bg-gradient-to-t from-white dark:from-slate-900 to-transparent"></div>
+            </div>
+
+            {{-- Card Body --}}
+            <div class="p-6 pt-2 flex-1 flex flex-col relative">
+                
+                {{-- Icon Kecil Floating di perbatasan gambar dan body --}}
+                <div class="absolute -top-6 left-6 w-12 h-12 rounded-xl bg-white dark:bg-slate-800 shadow-lg border border-slate-100 dark:border-slate-700 flex items-center justify-center text-2xl z-10">
+                    @if($quiz->quiz_category_id == 1) 🔢
+                    @elseif($quiz->quiz_category_id == 2) 🔬
+                    @else 📚 @endif
+                </div>
+
+                <div class="mt-4 mb-4">
+                    <h3 class="text-xl font-bold text-slate-800 dark:text-white mb-2 line-clamp-1 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                        {{ $quiz->title }}
+                    </h3>
+                    <p class="text-slate-500 dark:text-slate-400 text-sm line-clamp-2 leading-relaxed">
+                        Taklukkan tantangan {{ $quiz->title }}. Buktikan pengetahuanmu sekarang!
+                    </p>
+                </div>
+
+                {{-- Meta Info --}}
+                <div class="flex items-center gap-4 mb-6 text-xs font-semibold text-slate-400 dark:text-slate-500">
+                    <div class="flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                        <span>{{ $quiz->questions()->count() }} Soal</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <span>~5 Menit</span>
+                    </div>
+                </div>
+
+                {{-- Action Button --}}
+                <div class="mt-auto">
+                    <a href="{{ route('quiz.hero', $quiz->id) }}"
+                        class="relative w-full group/btn flex items-center justify-center gap-2 py-3.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold overflow-hidden shadow-lg hover:shadow-emerald-500/30 transition-all duration-300">
+                        
+                        {{-- Hover Gradient Animation --}}
+                        <div class="absolute inset-0 w-full h-full bg-gradient-to-r from-emerald-500 to-cyan-500 opacity-0 group-hover/btn:opacity-100 transition-opacity duration-300"></div>
+                        
+                        <span class="relative z-10 group-hover/btn:text-white transition-colors">Mulai Battle</span>
+                        <svg class="w-4 h-4 relative z-10 group-hover/btn:text-white transition-colors group-hover/btn:translate-x-1 duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
+                    </a>
+                </div>
+
+            </div>
+        </div>
+        @endforeach
+    </div>
+
+    {{-- Empty State (Jika tidak ada quiz) --}}
+    @if(\App\Models\Quiz::count() == 0)
+    <div class="text-center py-20 bg-slate-50 dark:bg-slate-800/50 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700">
+        <div class="text-6xl mb-4">📭</div>
+        <h3 class="text-xl font-bold text-slate-700 dark:text-slate-300">Belum Ada Misi Tersedia</h3>
+        <p class="text-slate-500">Kembalilah nanti untuk tantangan baru!</p>
+    </div>
+    @endif
 </div>
-
-<style>
-    @keyframes float-pulse {
-
-        0%,
-        100% {
-            transform: translateY(0);
-        }
-
-        50% {
-            transform: translateY(-8px);
-        }
-    }
-
-    .animate-float-pulse {
-        animation: float-pulse 2s ease-in-out infinite;
-    }
-</style>
-
-<script>
-    function quizFlow() {
-        return {
-            step: 'start',
-            categories: [],
-            quizzes: [],
-            selectedCategory: null,
-            currentQuizId: null,
-            currentQuestion: null,
-            loading: false,
-            answered: false,
-            selectedAnswerId: null,
-            questionNumber: 0,
-            maxQuestions: 5, // BATAS PERTANYAAN
-            correctAnswers: 0,
-            wrongAnswers: 0,
-            finalScore: 0,
-            xpEarned: 0,
-
-            async init() {},
-
-            async loadCategories() {
-                this.step = 'category';
-                const res = await fetch('/api/quiz/categories');
-                this.categories = await res.json();
-            },
-
-            async selectCategory(cat) {
-                this.selectedCategory = cat;
-                this.step = 'quiz';
-
-                const res = await fetch(`/api/quiz/by-category/${cat.id}`);
-                this.quizzes = await res.json();
-            },
-
-            async startQuiz(id) {
-                this.currentQuizId = id;
-                this.step = 'playing';
-                this.questionNumber = 0;
-                this.correctAnswers = 0;
-                this.wrongAnswers = 0;
-                await this.loadQuestion();
-            },
-
-            async loadQuestion() {
-                if (this.questionNumber >= this.maxQuestions) {
-                    this.showResult();
-                    return;
-                }
-
-                this.loading = true;
-                this.answered = false;
-                this.selectedAnswerId = null;
-                this.questionNumber++;
-
-                try {
-                    const res = await fetch(`/api/quiz/${this.currentQuizId}/question`);
-                    this.currentQuestion = await res.json();
-                } catch (error) {
-                    console.error('Error:', error);
-                    alert('Gagal memuat pertanyaan');
-                }
-
-                this.loading = false;
-            },
-
-            selectAnswer(answer) {
-                if (this.answered) return;
-
-                this.answered = true;
-                this.selectedAnswerId = answer.id;
-
-                if (answer.correct) {
-                    this.correctAnswers++;
-                } else {
-                    this.wrongAnswers++;
-                }
-            },
-
-            async loadNextQuestion() {
-                await this.loadQuestion();
-            },
-
-            async showResult() {
-                this.finalScore = Math.round((this.correctAnswers / this.maxQuestions) * 100);
-                this.xpEarned = this.correctAnswers * 10;
-                this.step = 'result';
-
-                // Submit ke backend (opsional)
-                try {
-                    await fetch('/api/quiz/submit-result', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-                        },
-                        body: JSON.stringify({
-                            quiz_id: this.currentQuizId,
-                            total_questions: this.maxQuestions,
-                            correct_answers: this.correctAnswers,
-                            score: this.finalScore,
-                            xp_earned: this.xpEarned
-                        })
-                    });
-                } catch (error) {
-                    console.error('Failed to submit result:', error);
-                }
-            },
-
-            restartQuiz() {
-                this.startQuiz(this.currentQuizId);
-            },
-
-            backToQuizList() {
-                this.step = 'quiz';
-                this.currentQuestion = null;
-                this.questionNumber = 0;
-                this.correctAnswers = 0;
-                this.wrongAnswers = 0;
-            }
-        }
-    }
-</script>
