@@ -52,7 +52,7 @@ Route::post('/logout', function (Request $request) {
 | URL: /dashboard, /dashboard/profile
 */
 Route::middleware(['auth'])->prefix('dashboard')->group(function () {
-    
+
     // Dashboard Utama
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -71,7 +71,7 @@ Route::middleware(['auth'])->prefix('dashboard')->group(function () {
 | Tetap menggunakan middleware 'auth' agar user harus login dulu
 */
 Route::middleware(['auth'])->group(function () {
-    
+
     // Pilih Hero
     Route::get('/quiz/{id}/hero', [QuizController::class, 'showHeroSelection'])->name('quiz.hero');
     Route::post('/quiz/{id}/start', [QuizController::class, 'startBattle'])->name('battle.start');

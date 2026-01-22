@@ -127,18 +127,21 @@
         <div class="overflow-y-auto max-h-[500px] custom-scrollbar space-y-2 pr-1">
             @forelse($restUsers as $index => $runner)
             @php
-            $rank = $index + 4;
-            $tierColor = match(true) {
+            $rank = $runner->rank;
+
+            $tierColor = match (true) {
             $rank <= 10=> 'text-purple-500',
                 $rank <= 25=> 'text-blue-500',
-                    default => 'text-slate-500'
+                    default => 'text-slate-500',
                     };
-                    $tierName = match(true) {
+
+                    $tierName = match (true) {
                     $rank <= 10=> 'Elite Warrior',
                         $rank <= 25=> 'Veteran',
-                            default => 'Novice'
+                            default => 'Novice',
                             };
                             @endphp
+
 
                             <div @click="inspectUser('{{ $runner->name }}', 'https://ui-avatars.com/api/?name={{ urlencode($runner->name) }}', {{ $runner->xp }}, {{ $runner->streak }}, {{ $rank }})"
                                 class="flex items-center gap-4 p-3 rounded-2xl transition-all cursor-pointer border border-transparent group

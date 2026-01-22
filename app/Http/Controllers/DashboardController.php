@@ -4,155 +4,177 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Models\Material;
+use Illuminate\Support\Facades\DB;
 use App\Models\User;
+use App\Models\Material;
 
 class DashboardController extends Controller
 {
     /**
-     * Menampilkan Dashboard Utama.
-     * Mengirimkan data dinamis dari Database untuk tab Learn, Profile, dan Leaderboard.
+     * ==========================================================
+     * DASHBOARD UTAMA
+     * ==========================================================
+     * - Menampilkan:
+     *   • Data user
+     *   • Progress belajar per wilayah
+     *   • Leaderboard (Top 50)
      */
     public function index()
     {
-        // 1. DATA USER SAAT INI
+        /* ======================================================
+         * 1. DATA USER LOGIN
+         * ====================================================== */
         $user = Auth::user();
 
-        // 2. HITUNG RANKING USER
-        // Menghitung berapa banyak user yang XP-nya lebih tinggi dari user ini
-        $rank = User::where('xp', '>', $user->xp)->count() + 1;
-
-        // 3. DATA MATERIAL & PROGRESS BELAJAR
-        // Mengambil semua materi untuk ditampilkan di grid
+        /* ======================================================
+         * 2. DATA MATERIAL & PROGRESS BELAJAR
+         * ====================================================== */
         $materials = Material::all();
-        
-        // Mengambil materi yang SUDAH dibaca oleh user (Relasi di User.php)
         $userReadMaterials = $user->readMaterials;
 
-        // --- LOGIKA PROGRESS PER WILAYAH ---
-        
-        // Jawa Tengah
-        $jatengTotal = $materials->where('region', 'jateng')->count();
-        $jatengRead  = $userReadMaterials->where('region', 'jateng')->count();
-        $jatengProgress = $jatengTotal > 0 ? round(($jatengRead / $jatengTotal) * 100) : 0;
+        /**
+         * Helper untuk hitung progress wilayah
+         */
+        $calculateProgress = function ($region) use ($materials, $userReadMaterials) {
+            $total = $materials->where('region', $region)->count();
+            $read  = $userReadMaterials->where('region', $region)->count();
 
-        // Jawa Barat
-        $jabarTotal = $materials->where('region', 'jabar')->count();
-        $jabarRead  = $userReadMaterials->where('region', 'jabar')->count();
-        $jabarProgress = $jabarTotal > 0 ? round(($jabarRead / $jabarTotal) * 100) : 0;
+            return $total > 0 ? round(($read / $total) * 100) : 0;
+        };
 
-        // Jawa Timur
-        $jatimTotal = $materials->where('region', 'jatim')->count();
-        $jatimRead  = $userReadMaterials->where('region', 'jatim')->count();
-        $jatimProgress = $jatimTotal > 0 ? round(($jatimRead / $jatimTotal) * 100) : 0;
+        $jatengProgress = $calculateProgress('jateng');
+        $jabarProgress  = $calculateProgress('jabar');
+        $jatimProgress  = $calculateProgress('jatim');
 
-        // 4. DATA LEADERBOARD
-        // Ambil 50 user dengan XP tertinggi
-        $allLeaderboard = User::orderBy('xp', 'desc')->take(50)->get();
+        /* ======================================================
+         * 3. DATA LEADERBOARD (TOP 50)
+         * ====================================================== */
+        $allLeaderboard = User::orderByDesc('xp')
+            ->orderByDesc('updated_at') // tie-break jika XP sama
+            ->take(50)
+            ->get();
 
-        // Pisahkan Top 3 untuk Podium
-        $topThree = $allLeaderboard->take(3); 
+        /**
+         * Tambahkan RANK GLOBAL ke setiap user
+         */
+        $allLeaderboard->transform(function ($leader, $index) {
+            $leader->rank = $index + 1;
+            return $leader;
+        });
 
-        // Ambil Sisanya (Rank 4 - 50) untuk List di bawah
+        // Top 3 untuk podium
+        $topThree = $allLeaderboard->take(3);
+
+        // Rank 4 – 50 untuk list
         $restUsers = $allLeaderboard->slice(3);
 
-        // 5. KIRIM DATA KE VIEW
-        return view('dashboard', [
-            'user'           => $user,
-            'materials'      => $materials,
-            
-            // Data Ranking
-            'myRank'         => $rank,
-            'topThree'       => $topThree, // Data Podium (Juara 1,2,3)
-            'restUsers'      => $restUsers, // Data List Bawah
-            
-            // Data Progress
-            'jatengProgress' => $jatengProgress,
-            'jabarProgress'  => $jabarProgress,
-            'jatimProgress'  => $jatimProgress,
-        ]);
+        // Rank user login (sticky "Peringkat Saya")
+        $myRank = optional(
+            $allLeaderboard->firstWhere('id', $user->id)
+        )->rank;
+
+        /* ======================================================
+         * 4. KIRIM DATA KE VIEW
+         * ====================================================== */
+        return view('dashboard', compact(
+            'user',
+            'materials',
+            'topThree',
+            'restUsers',
+            'myRank',
+            'jatengProgress',
+            'jabarProgress',
+            'jatimProgress'
+        ));
     }
 
     /**
-     * Menandai materi sebagai 'Sudah Dibaca', menambah XP, dan update Streak.
+     * ==========================================================
+     * MENANDAI MATERI SEBAGAI SUDAH DIBACA
+     * ==========================================================
+     * - Tambah XP
+     * - Update streak
+     * - Update progress wilayah (AJAX)
      */
     public function markAsRead($id)
     {
         $user = Auth::user();
-        $material = LearnMaterial::findOrFail($id);
+        $material = Material::findOrFail($id);
 
-        // Cek apakah materi ini SUDAH pernah dibaca sebelumnya?
-        if (!$user->readMaterials()->where('learn_material_id', $id)->exists()) {
-
-            // 1. Simpan status 'Sudah Dibaca' ke database
-            $user->readMaterials()->attach($id, ['read_at' => now()]);
-
-            // --- LOGIKA STREAK (DAILY LOGIN) ---
-            $today = now()->format('Y-m-d');
-            $yesterday = now()->subDay()->format('Y-m-d');
-
-            // Cek kapan terakhir belajar
-            if ($user->last_study_date === $yesterday) {
-                // Jika terakhir belajar kemarin, streak nambah +1
-                $user->streak += 1;
-            } elseif ($user->last_study_date < $yesterday) {
-                // Jika bolos satu hari atau lebih, streak reset jadi 1
-                $user->streak = 1;
-            } elseif ($user->last_study_date === $today) {
-                // Jika hari ini sudah nambah streak, jangan ditambah lagi
-                // Kecuali jika streak masih 0 (baru main)
-                if ($user->streak == 0) $user->streak = 1;
-            } else {
-                // User baru pertama kali main (last_study_date null)
-                $user->streak = 1;
-            }
-
-            // Simpan tanggal belajar hari ini
-            $user->last_study_date = $today;
-
-            // 2. TAMBAH XP USER
-            $reward = $material->xp_reward ?? 10;
-            $user->xp += $reward;
-
-            // Simpan perubahan User (Streak & XP)
-            $user->save();
-
-            // 3. HITUNG ULANG PROGRESS (Untuk update UI tanpa reload)
-            $region = $material->region;
-            $totalRegion = LearnMaterial::where('region', $region)->count();
-            $readRegion  = $user->readMaterials()->where('region', $region)->count();
-            $newProgress = $totalRegion > 0 ? round(($readRegion / $totalRegion) * 100) : 0;
-
-            // 4. Kirim Data Terbaru ke Browser (JSON)
-            return response()->json([
-                'status'       => 'success',
-                'new_xp'       => $user->xp,         // XP terbaru
-                'new_streak'   => $user->streak,     // Streak terbaru
-                'new_progress' => $newProgress,      // Progress bar terbaru
-                'region'       => $region
-            ]);
+        // Cegah double read
+        if ($user->readMaterials()->where('material_id', $id)->exists()) {
+            return response()->json(['status' => 'already_read']);
         }
 
-        return response()->json(['status' => 'already_read']);
+        /* ===============================
+         * 1. SIMPAN STATUS BACA
+         * =============================== */
+        $user->readMaterials()->attach($id, ['read_at' => now()]);
+
+        /* ===============================
+         * 2. LOGIKA STREAK HARIAN
+         * =============================== */
+        $today     = now()->toDateString();
+        $yesterday = now()->subDay()->toDateString();
+
+        if ($user->last_study_date === $yesterday) {
+            $user->streak++;
+        } elseif ($user->last_study_date !== $today) {
+            $user->streak = 1;
+        }
+
+        $user->last_study_date = $today;
+
+        /* ===============================
+         * 3. TAMBAH XP
+         * =============================== */
+        $user->xp += $material->xp_reward ?? 10;
+        $user->save();
+
+        /* ===============================
+         * 4. HITUNG ULANG PROGRESS
+         * =============================== */
+        $region = $material->region;
+
+        $totalRegion = Material::where('region', $region)->count();
+        $readRegion  = $user->readMaterials()->where('region', $region)->count();
+
+        $newProgress = $totalRegion > 0
+            ? round(($readRegion / $totalRegion) * 100)
+            : 0;
+
+        /* ===============================
+         * 5. RESPONSE AJAX
+         * =============================== */
+        return response()->json([
+            'status'       => 'success',
+            'new_xp'       => $user->xp,
+            'new_streak'   => $user->streak,
+            'new_progress' => $newProgress,
+            'region'       => $region,
+        ]);
     }
 
+    /**
+     * ==========================================================
+     * HALAMAN DETAIL MATERI BELAJAR
+     * ==========================================================
+     */
     public function showLearn($id)
-{
-    // Ambil materi berdasarkan ID
-    // Asumsi nama model Anda adalah 'Material' atau sesuaikan dengan query sebelumnya
-    // Disini saya pakai query manual DB agar aman jika Anda belum buat Model khusus
-    $material = \Illuminate\Support\Facades\DB::table('materials')->where('id', $id)->first();
+    {
+        $material = Material::find($id);
 
-    if (!$material) {
-        return redirect()->route('dashboard')->with('error', 'Materi tidak ditemukan');
+        if (!$material) {
+            return redirect()
+                ->route('dashboard')
+                ->with('error', 'Materi tidak ditemukan');
+        }
+
+        $isRead = DB::table('user_read_materials')
+            ->where('user_id', Auth::id())
+            ->where('material_id', $id)
+            ->exists();
+
+        return view('dashboard.learn-show', compact('material', 'isRead'));
     }
-
-    // Cek apakah user sudah membaca materi ini
-    $isRead = \Illuminate\Support\Facades\DB::table('user_read_materials')
-                ->where('user_id', \Illuminate\Support\Facades\Auth::id())
-                ->where('material_id', $id)
-                ->exists();
-
-    return view('dashboard.learn-show', compact('material', 'isRead'));
-}
 }

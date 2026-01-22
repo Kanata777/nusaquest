@@ -54,10 +54,10 @@ class User extends Authenticatable
 
     // Tambahkan di dalam class User extends Authenticatable { ... }
 
-   // Relasi Many-to-Many ke Materi yang sudah dibaca
+    // Relasi Many-to-Many ke Materi yang sudah dibaca
     public function readMaterials()
     {
         return $this->belongsToMany(Material::class, 'user_read_materials', 'user_id', 'material_id')
-                    ->withTimestamps();
+            ->withTimestamps();
     }
 }
